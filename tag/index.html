@@ -47,6 +47,7 @@ input,select,textarea{display:block;width:100%;margin-top:5px;background:var(--k
 <script>
 "use strict";
 // Alles liegt nur im Speicher dieses Geräts (localStorage). Die Seite schickt keine Einträge irgendwohin.
+// Einzige Richtung von außen: plan.json, verschlüsselt für genau dieses Gerät (siehe holen).
 const K="mein-tag-1",$=s=>document.querySelector(s),neu=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const e=t=>String(t??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const BER={routine:"Morgenroutine",tabM:"Tabletten morgens",tabA:"Tabletten abends",abend:"Abend"};
@@ -78,7 +79,7 @@ function malen(){
   +block("tabA")
   +`<section><div class="titel"><h2>Training</h2></div><div class="karte">${tr?`<div class="zeile an"><span class="haken"><i></i></span><span class="mitte">${e(tr.n)}<small>${tr.min} min</small></span></div>`:S.plaene.filter(x=>x.kb).map(x=>`<div class="zeile"><span class="mitte" style="padding-left:18px">${e(x.name)}</span><button class="start" data-a="start" data-x="${x.id}">Start</button></div>`).join("")||'<div class="leer">Lege unter Training einen Plan an.</div>'}</div></section>`+block("abend")},
  training(){return `<div class="kopf"><h1>Training</h1></div>`+[["Kettlebell",1],["Wach werden",0]].map(([t,kb])=>`<section><div class="titel"><h2>${t}</h2><button class="plus" data-a="planneu" data-x="${kb}" aria-label="Neuer Plan">+</button></div><div class="karte">${S.plaene.filter(p=>!!p.kb===!!kb).map(p=>`<div class="zeile"><button class="mitte" style="padding-left:18px" data-a="plan" data-x="${p.id}">${e(p.name)}<small>${p.ueb.length} Übungen${p.kg?", "+e(p.kg)+" kg":""}</small></button><button class="start" data-a="start" data-x="${p.id}">Start</button></div>`).join("")||'<div class="leer">Noch kein Plan.</div>'}</div></section>`).join("")+(S.log.length?`<section><div class="titel"><h2>Zuletzt</h2></div><div class="karte">${S.log.slice(-8).reverse().map(l=>`<div class="zeile"><span class="mitte" style="padding-left:18px">${e(l.n)}<small>${datum(l.d).toLocaleDateString("de",{weekday:"short",day:"numeric",month:"short"})}${l.kg?", "+e(l.kg)+" kg":""}</small></span><span class="zeit">${l.min} min</span></div>`).join("")}</div></section>`:"")},
- verlauf(){return `<div class="kopf"><h1>Verlauf</h1></div><section><div class="titel"><h2>Letzte 4 Wochen</h2></div><div class="karte tage">${Array.from({length:28},(_,i)=>{const k=key(i-27),p=anteil(k);return `<div class="tag" aria-label="${k}: ${Math.round(p*100)} Prozent"><i style="height:${p*100}%"></i><b>${datum(k).getDate()}</b></div>`}).join("")}</div></section><section><div class="karte"><button class="neben" data-a="liste">Liste einfügen</button><button class="neben" data-a="raus">Sicherung kopieren</button><button class="neben" data-a="rein">Sicherung einspielen</button></div><p class="leer">Alles liegt nur auf diesem Handy. Löschst du die App, ist es weg.</p></section>`}};
+ verlauf(){return `<div class="kopf"><h1>Verlauf</h1></div><section><div class="titel"><h2>Letzte 4 Wochen</h2></div><div class="karte tage">${Array.from({length:28},(_,i)=>{const k=key(i-27),p=anteil(k);return `<div class="tag" aria-label="${k}: ${Math.round(p*100)} Prozent"><i style="height:${p*100}%"></i><b>${datum(k).getDate()}</b></div>`}).join("")}</div></section><section><div class="karte"><button class="neben" data-a="verb">Mit Claude verbinden</button><button class="neben" data-a="liste">Liste einfügen</button><button class="neben" data-a="raus">Sicherung kopieren</button><button class="neben" data-a="rein">Sicherung einspielen</button></div><p class="leer">${S.planV?`Liste von Claude: Stand ${new Date(S.planV).toLocaleString("de",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}. `:""}Deine Haken und Einträge liegen nur auf diesem Handy. Löschst du die App, sind sie weg.</p></section>`}};
  $("#m").innerHTML=M[tab]();$("#n").innerHTML=[["heute","Heute"],["training","Training"],["verlauf","Verlauf"]].map(([k,t])=>`<button data-a="tab" data-x="${k}" class="${tab===k?"da":""}">${t}</button>`).join("")}
 const zu=()=>$("#o").innerHTML="";
 function blatt(t,h,ok,weg){$("#o").innerHTML=`<div class="blatt"><div role="dialog" aria-modal="true" aria-label="${e(t)}"><h2>${e(t)}</h2><form>${h}<button class="haupt">Fertig</button></form>${weg?'<button class="neben rot" id="weg">Löschen</button>':""}<button class="neben" id="ab">Abbrechen</button></div></div>`;
@@ -107,9 +108,29 @@ const A={tab:x=>{tab=x;malen();scrollTo(0,0)},hak:x=>{const t=T();t[x]?delete t[
  weiter:()=>{sp.i++;schritt()},ende:()=>{if(confirm("Training abbrechen?"))schluss()},halt:(x,y,b)=>{if(sp.halt){sp.ende=Date.now()+sp.halt;sp.halt=0;b.textContent="Anhalten"}else{sp.halt=Math.max(1,sp.ende-Date.now());b.textContent="Weiterlaufen"}},
  essen:x=>{const k=key(+x);blatt(+x?"Morgen Mittag":"Heute Mittag",feld("Was gibt es?","t",S.essen[k]),f=>{f.t.trim()?S.essen[k]=f.t.trim():delete S.essen[k]})},
  liste:()=>blatt("Liste einfügen",'<label>Eine Zeile je Eintrag: Bereich | Uhrzeit | Name | Menge<textarea name="t" placeholder="morgens | 08:00 | Vitamin D | 1 Kapsel"></textarea></label>',f=>{const B={morgens:"tabM",abends:"tabA",routine:"routine",abend:"abend"};const l=f.t.split("\n").filter(z=>z.trim()).map(z=>z.split("|").map(t=>t.trim()));if(!l.length||l.some(z=>!B[z[0]?.toLowerCase()]||!z[2])){alert("Eine Zeile passt nicht. Beispiel: morgens | 08:00 | Vitamin D | 1 Kapsel");return false}l.forEach(z=>S.items.push({id:neu(),b:B[z[0].toLowerCase()],z:/^\d\d:\d\d$/.test(z[1])?z[1]:"",n:z[2],i:z[3]||""}));tab="heute"}),
+ verb:()=>{if(!code){alert("Einen Moment, bitte gleich nochmal tippen.");return}navigator.clipboard.writeText(code).then(()=>alert("Code kopiert. Schick ihn in den Chat."),()=>blatt("Code für den Chat",`<textarea readonly>${code}</textarea>`,()=>{}))},
  raus:()=>{const t=JSON.stringify(S);navigator.clipboard.writeText(t).then(()=>alert("Kopiert. Füg es zum Beispiel in deine Notizen ein."),()=>blatt("Sicherung",`<textarea>${e(t)}</textarea>`,()=>{}))},
  rein:()=>blatt("Sicherung einspielen",'<label>Ersetzt alles, was jetzt drin ist<textarea name="t"></textarea></label>',f=>{try{const n=JSON.parse(f.t);if(![n.items,n.plaene,n.log].every(Array.isArray)||!n.tage||!n.essen)throw 0;S=n}catch{alert("Das ist keine gültige Sicherung.");return false}})};
 document.addEventListener("click",v=>{const b=v.target.closest("[data-a]");if(b)A[b.dataset.a](b.dataset.x,b.dataset.y,b)});
 let tagJetzt=key();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&key()!==tagJetzt){tagJetzt=key();if(!sp&&!$("#o").innerHTML)malen()}});
+// Verbindung: Der geheime Schlüssel bleibt in diesem Gerät, in den Chat geht nur der öffentliche Teil.
+const KV={name:"ECDH",namedCurve:"P-256"},b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));let geheim=null,code="";
+async function schluessel(){let j;try{j=JSON.parse(localStorage[K+"-schluessel"])}catch{}
+ if(!j){const p=await crypto.subtle.generateKey(KV,true,["deriveKey"]);j=await crypto.subtle.exportKey("jwk",p.privateKey);localStorage[K+"-schluessel"]=JSON.stringify(j)}
+ geheim=await crypto.subtle.importKey("jwk",j,KV,false,["deriveKey"]);
+ const u=t=>b64(t.replace(/-/g,"+").replace(/_/g,"/"));code="MEINTAG:"+btoa(String.fromCharCode(4,...u(j.x),...u(j.y))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"")}
+// Nur was sich im Plan geändert hat, wird übernommen. So bleiben eigene Änderungen und Löschungen am Handy stehen.
+function einarbeiten(p){const alt=S.plan||{items:[],plaene:[]};
+ for(const w of["items","plaene"]){for(const a of alt[w])if(!p[w].some(x=>x.id===a.id))S[w]=S[w].filter(x=>x.c!==a.id);
+  for(const x of p[w]){const {id,...f}=x,a=alt[w].find(y=>y.id===id);let i=S[w].find(y=>y.c===id);
+   if(!a&&!i)i=S[w].find(y=>!y.c&&(w==="items"?y.b===x.b&&y.n===x.n:y.name===x.name));
+   if(i){i.c=id;for(const q in f)if(!a||JSON.stringify(a[q])!==JSON.stringify(f[q]))i[q]=f[q]}
+   else if(!a||JSON.stringify(a)!==JSON.stringify(x))S[w].push({id:"c-"+id,c:id,...f})}}
+ S.plan={items:p.items,plaene:p.plaene};S.planV=p.v}
+async function holen(){try{if(!geheim)await schluessel();const r=await fetch("plan.json",{cache:"no-cache"});if(!r.ok)return;const q=await r.json();
+ const k=await crypto.subtle.deriveKey({name:"ECDH",public:await crypto.subtle.importKey("raw",b64(q.k),KV,false,[])},geheim,{name:"AES-GCM",length:256},false,["decrypt"]);
+ const p=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(q.iv)},k,b64(q.d))));
+ if(p.v>(S.planV||0)){einarbeiten(p);mach()}}catch{}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)holen()});holen();
 navigator.storage?.persist?.();if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});malen();
 </script></body></html>
