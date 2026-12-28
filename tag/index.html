@@ -91,7 +91,7 @@ const an=i=>!!T()[i.id],heuteDran=i=>i.alle?Math.round((datum(key())-datum(i.ab)
 function schritte(p){const t=T(),L=[],it=b=>von(b).forEach(i=>L.push({n:i.n,s:i.i,z:i.z,ic:i.ic||rate(i.n),an:an(i),h:i.id,a:trick(i.tr)?"trick":"item",x:trick(i.tr)?i.tr:i.id,p:planVon(i.p)&&i.p})),
  mz=(id,immer)=>{const m=mahl(id);if(!m||!(immer||m.was))return;const h=id==="mittag"&&S.essen[key()]||m.was;L.push({n:m.n,s:h||"Tippen und eintragen, was es gibt",ic:id==="shake"?"glas":"essen",an:!!t["m-"+id],h:"m-"+id,a:"mahl",x:id})},
  su=b=>{const l=von(b);if(l.length)L.push({n:"Supplements",s:l.map(i=>i.n).join(", "),ic:"pille",an:l.every(an),h:b,a:"tab",x:"supps"})};
- if(p==="morgen"){it("routine");mz("frueh");su("tabM")}
+ if(p==="morgen"){it("routine");mz("frueh",true);su("tabM")}
  else if(p==="mittag"){mz("mittag",1);L.push({n:"Wasser",s:`${((t.w||0)/4).toLocaleString("de")} von ${(S.ziel/4).toLocaleString("de")} Litern`,ic:"wasser",an:(t.w||0)>=S.ziel,w:1});it("mittag")}
  else{mz("abend",1);mz("shake");const w=planVon(S.woche.find(d=>d.id==="d"+heuteT())?.p),l=S.log.find(l=>l.d===key());if(w||l)L.push({n:"Training",s:l?`${l.n}, ${l.min} min`:w.name,ic:"hantel",an:!!(l||t.training),h:"training",a:"tab",x:"training",p:w?.id});
   su("tabA");L.push({n:"Essen für morgen",s:S.essen[key(1)]||mahl("mittag")?.was||"Was gibt es morgen Mittag?",ic:"topf",an:!!t.vor,h:"vor",a:"essen",x:1});it("abend")}
