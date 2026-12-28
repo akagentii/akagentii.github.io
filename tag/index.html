@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mein Tag"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#141517" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png"><title>Mein Tag</title>
+<style>
+:root{--bg:#f4f2ee;--karte:#fff;--text:#1d1e20;--leise:#75777c;--linie:#e7e4de;--akzent:#2f7d5b;--hell:#e3f0e9;--rot:#c0453b;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#141517;--karte:#1f2023;--text:#f1f0ed;--leise:#9b9da3;--linie:#303236;--akzent:#5cc096;--hell:#223a30;--rot:#ef7d73}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;touch-action:manipulation;cursor:pointer}
+main{max-width:560px;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 100px)}
+.kopf{display:flex;align-items:center;gap:14px;margin:0 4px 20px}.kopf h1{font-size:28px;margin:0;letter-spacing:-.02em}.kopf p{margin:0;color:var(--leise)}
+.kopf>div{flex:1}.ring{width:60px;height:60px}.ring circle{fill:none;stroke-width:6;stroke:var(--linie)}.ring .v{stroke:var(--akzent);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .35s}
+.ring text{fill:var(--text);font-size:15px;font-weight:650;text-anchor:middle}
+section{margin-bottom:22px}.titel{display:flex;align-items:center;margin:0 4px 6px}.titel h2{font-size:17px;margin:0;flex:1}
+.plus{width:44px;height:36px;color:var(--akzent);font-size:26px;line-height:1}
+.karte{background:var(--karte);border-radius:18px;overflow:hidden}
+.zeile{display:flex;align-items:center;min-height:58px;border-top:1px solid var(--linie)}.zeile:first-child{border-top:0}
+.haken{width:56px;height:58px;display:grid;place-items:center;flex:none}
+.haken i{width:27px;height:27px;border-radius:50%;border:2px solid var(--leise);display:grid;place-items:center;transition:background .15s}
+.haken i:after{content:"";width:7px;height:12px;border:solid var(--karte);border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg);opacity:0}
+.an .haken i{background:var(--akzent);border-color:var(--akzent)}.an .haken i:after{opacity:1}.an .name{color:var(--leise);text-decoration:line-through}
+.mitte{flex:1;text-align:left;padding:9px 6px 9px 0;min-width:0;overflow-wrap:anywhere}.mitte small{display:block;color:var(--leise);font-size:14px}
+.zeit{color:var(--leise);font-size:14px;padding-right:16px;font-variant-numeric:tabular-nums}
+.start{background:var(--hell);color:var(--akzent);font-weight:600;border-radius:20px;padding:9px 16px;margin-right:12px;flex:none}
+.leer{padding:18px;color:var(--leise)}
+.haupt{display:block;width:100%;background:var(--akzent);color:var(--bg);font-weight:650;border-radius:15px;padding:15px;margin-top:14px;text-align:center}
+.neben{display:block;width:100%;padding:14px;color:var(--akzent);text-align:center;font-weight:550}.rot{color:var(--rot)}
+nav{position:fixed;inset:auto 0 0;background:var(--karte);border-top:1px solid var(--linie);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;height:58px;color:var(--leise);font-weight:550}nav .da{color:var(--akzent)}
+.blatt{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:5}
+.blatt>div{background:var(--bg);width:100%;max-width:560px;margin:auto auto 0;border-radius:24px 24px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:90dvh;overflow:auto}
+.blatt h2{margin:0 0 12px;font-size:21px}label{display:block;color:var(--leise);font-size:14px;margin:12px 0 0}
+input,select,textarea{display:block;width:100%;margin-top:5px;background:var(--karte);border:1px solid var(--linie);border-radius:13px;padding:12px;color:var(--text);font-size:16px;min-height:48px}textarea{min-height:150px;resize:vertical}
+.ueb{display:grid;grid-template-columns:1fr 92px 40px;gap:7px;align-items:center}.ueb input{min-width:0}
+.spiel{position:fixed;inset:0;background:var(--bg);z-index:6;display:flex;flex-direction:column;text-align:center;padding:calc(env(safe-area-inset-top) + 16px) 22px calc(env(safe-area-inset-bottom) + 22px)}
+.spiel .m{flex:1;display:flex;flex-direction:column;justify-content:center}.spiel h2{font-size:31px;margin:6px 0;overflow-wrap:anywhere}.gross{font-size:82px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1.15}.spiel p{color:var(--leise);margin:4px}
+.balken{height:6px;border-radius:3px;background:var(--linie);margin-top:14px}.balken i{display:block;height:100%;background:var(--akzent);border-radius:3px}
+.tage{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;padding:16px}.tag{aspect-ratio:1;border-radius:11px;display:grid;place-items:center;font-size:14px;background:var(--linie);position:relative;overflow:hidden}.tag i{position:absolute;inset:auto 0 0;background:var(--akzent);opacity:.55}.tag b{position:relative;font-weight:550}
+:focus-visible{outline:2px solid var(--akzent);outline-offset:-2px}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main id="m"></main><nav id="n"></nav><div id="o"></div>
+<script>
+"use strict";
+// Alles liegt nur im Speicher dieses Geräts (localStorage). Die Seite schickt keine Einträge irgendwohin.
+const K="mein-tag-1",$=s=>document.querySelector(s),neu=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const e=t=>String(t??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const BER={routine:"Morgenroutine",tabM:"Tabletten morgens",tabA:"Tabletten abends",abend:"Abend"};
+const wach=(id,name,s)=>({id,name,ueb:["Arme kreisen","Schultern hochziehen und fallen lassen","Katze-Kuh","Hüfte kreisen","Vorbeuge, Rücken lang","Tiefe Hocke halten","Ausfallschritt links","Ausfallschritt rechts","Ganzen Körper anspannen","Strecken und tief atmen"].map(n=>({n,m:s+" s"}))});
+const START=()=>({items:[
+ {id:"zahn",b:"routine",n:"Zähne putzen",i:"",z:""},{id:"drink",b:"routine",n:"Morgen-Getränk",i:"",z:""},
+ {id:"wach",b:"routine",n:"Körper wach machen",i:"5 Minuten",z:"",p:"w5"},{id:"zahnA",b:"abend",n:"Zähne putzen",i:"",z:""}],
+ plaene:[wach("w5","Wach werden, 5 Minuten",30),wach("w10","Wach werden, 10 Minuten",60),
+ {id:"kA",name:"Kettlebell Ganzkörper",kb:1,ueb:[{n:"Kreuzheben",m:"3 x 10"},{n:"Goblet Squat",m:"3 x 10"},{n:"Rudern je Seite",m:"3 x 8"},{n:"Schulterdrücken je Seite",m:"3 x 6"},{n:"Swings",m:"5 x 10"}]},
+ {id:"kB",name:"Kettlebell kurz",kb:1,ueb:[{n:"Goblet Squat",m:"3 x 10"},{n:"Swings",m:"5 x 15"},{n:"Koffertragen je Seite",m:"40 s"}]}],
+ tage:{},essen:{},log:[]});
+let S,tab="heute",sp=null,uhr=0,ton=null,sperre=null;
+try{S=JSON.parse(localStorage[K])}catch{} if(!S?.items)S=START();
+function sichern(){try{localStorage[K]=JSON.stringify(S)}catch{alert("Speichern hat nicht geklappt.")}}
+// Der Tag wechselt erst um 4 Uhr, damit ein später Abend noch zum richtigen Tag zählt.
+const jetzt=()=>{const d=new Date;d.setHours(d.getHours()-4);return d};
+const key=(v=0)=>{const d=jetzt();d.setHours(12);d.setDate(d.getDate()+v);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,0)+"-"+String(d.getDate()).padStart(2,0)};
+const datum=k=>new Date(k+"T12:00");
+const T=()=>S.tage[key()]??={};
+function anteil(k=key()){const t=S.tage[k];if(!t)return 0;if(k!==key())return t._p||0;const f=S.items.filter(i=>t[i.id]).length+(S.essen[key(1)]?1:0)+(S.log.some(l=>l.d===k)?1:0);return t._p=f/(S.items.length+2)}
+const mach=()=>{T();anteil();sichern();malen()};
+const block=(b,extra="")=>{const l=S.items.filter(i=>i.b===b).sort((x,y)=>(x.z||"99").localeCompare(y.z||"99"));
+ return `<section><div class="titel"><h2>${BER[b]}</h2><button class="plus" data-a="neu" data-x="${b}" aria-label="${BER[b]}: hinzufügen">+</button></div><div class="karte">${l.map(i=>`<div class="zeile ${T()[i.id]?"an":""}"><button class="haken" data-a="hak" data-x="${i.id}" role="checkbox" aria-checked="${!!T()[i.id]}" aria-label="${e(i.n)}"><i></i></button><button class="mitte" data-a="item" data-x="${i.id}"><span class="name">${e(i.n)}</span>${i.i?`<small>${e(i.i)}</small>`:""}</button>${i.p&&!T()[i.id]?`<button class="start" data-a="start" data-x="${i.p}" data-y="${i.id}">Start</button>`:i.z?`<span class="zeit">${e(i.z)}</span>`:""}</div>`).join("")}${extra}${l.length||extra?"":`<div class="leer">Noch nichts drin. Tippe auf +</div>`}</div></section>`};
+function malen(){
+ const M={heute(){const p=anteil(),c=2*Math.PI*26,h=S.essen[key()],mo=S.essen[key(1)],tr=S.log.find(l=>l.d===key());
+  return `<div class="kopf"><div><h1>${jetzt().toLocaleDateString("de",{weekday:"long"})}</h1><p>${jetzt().toLocaleDateString("de",{day:"numeric",month:"long"})}</p></div><svg class="ring" viewBox="0 0 60 60" role="img" aria-label="${Math.round(p*100)} Prozent geschafft"><circle cx="30" cy="30" r="26"/><circle class="v" cx="30" cy="30" r="26" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}" ${p?"":'style="opacity:0"'}/><text x="30" y="35">${Math.round(p*100)}%</text></svg></div>`
+  +block("routine")+block("tabM")
+  +`<section><div class="titel"><h2>Essen</h2></div><div class="karte"><div class="zeile"><button class="mitte" style="padding-left:18px" data-a="essen" data-x="0"><small>Heute Mittag</small>${h?e(h):"Nichts geplant"}</button></div><div class="zeile"><button class="mitte" style="padding-left:18px" data-a="essen" data-x="1"><small>Morgen Mittag</small>${mo?e(mo):"Heute Abend planen"}</button></div></div></section>`
+  +block("tabA")
+  +`<section><div class="titel"><h2>Training</h2></div><div class="karte">${tr?`<div class="zeile an"><span class="haken"><i></i></span><span class="mitte">${e(tr.n)}<small>${tr.min} min</small></span></div>`:S.plaene.filter(x=>x.kb).map(x=>`<div class="zeile"><span class="mitte" style="padding-left:18px">${e(x.name)}</span><button class="start" data-a="start" data-x="${x.id}">Start</button></div>`).join("")||'<div class="leer">Lege unter Training einen Plan an.</div>'}</div></section>`+block("abend")},
+ training(){return `<div class="kopf"><h1>Training</h1></div>`+[["Kettlebell",1],["Wach werden",0]].map(([t,kb])=>`<section><div class="titel"><h2>${t}</h2><button class="plus" data-a="planneu" data-x="${kb}" aria-label="Neuer Plan">+</button></div><div class="karte">${S.plaene.filter(p=>!!p.kb===!!kb).map(p=>`<div class="zeile"><button class="mitte" style="padding-left:18px" data-a="plan" data-x="${p.id}">${e(p.name)}<small>${p.ueb.length} Übungen${p.kg?", "+e(p.kg)+" kg":""}</small></button><button class="start" data-a="start" data-x="${p.id}">Start</button></div>`).join("")||'<div class="leer">Noch kein Plan.</div>'}</div></section>`).join("")+(S.log.length?`<section><div class="titel"><h2>Zuletzt</h2></div><div class="karte">${S.log.slice(-8).reverse().map(l=>`<div class="zeile"><span class="mitte" style="padding-left:18px">${e(l.n)}<small>${datum(l.d).toLocaleDateString("de",{weekday:"short",day:"numeric",month:"short"})}${l.kg?", "+e(l.kg)+" kg":""}</small></span><span class="zeit">${l.min} min</span></div>`).join("")}</div></section>`:"")},
+ verlauf(){return `<div class="kopf"><h1>Verlauf</h1></div><section><div class="titel"><h2>Letzte 4 Wochen</h2></div><div class="karte tage">${Array.from({length:28},(_,i)=>{const k=key(i-27),p=anteil(k);return `<div class="tag" aria-label="${k}: ${Math.round(p*100)} Prozent"><i style="height:${p*100}%"></i><b>${datum(k).getDate()}</b></div>`}).join("")}</div></section><section><div class="karte"><button class="neben" data-a="liste">Liste einfügen</button><button class="neben" data-a="raus">Sicherung kopieren</button><button class="neben" data-a="rein">Sicherung einspielen</button></div><p class="leer">Alles liegt nur auf diesem Handy. Löschst du die App, ist es weg.</p></section>`}};
+ $("#m").innerHTML=M[tab]();$("#n").innerHTML=[["heute","Heute"],["training","Training"],["verlauf","Verlauf"]].map(([k,t])=>`<button data-a="tab" data-x="${k}" class="${tab===k?"da":""}">${t}</button>`).join("")}
+const zu=()=>$("#o").innerHTML="";
+function blatt(t,h,ok,weg){$("#o").innerHTML=`<div class="blatt"><div role="dialog" aria-modal="true" aria-label="${e(t)}"><h2>${e(t)}</h2><form>${h}<button class="haupt">Fertig</button></form>${weg?'<button class="neben rot" id="weg">Löschen</button>':""}<button class="neben" id="ab">Abbrechen</button></div></div>`;
+ $("#o form").onsubmit=v=>{v.preventDefault();if(ok(Object.fromEntries(new FormData(v.target)))!==false){zu();mach()}};$("#ab").onclick=zu;$(".blatt").onclick=v=>{if(v.target===v.currentTarget)zu()};
+ if(weg)$("#weg").onclick=()=>{if(confirm("Wirklich löschen?")){weg();zu();mach()}}}
+const feld=(l,n,v="",x="")=>`<label>${l}<input name="${n}" value="${e(v)}" autocomplete="off" ${x}></label>`;
+function itemForm(i,b){blatt(i?"Bearbeiten":"Neu: "+BER[b],feld("Name","n",i?.n,"required")+feld("Menge oder Notiz","i",i?.i)+feld("Uhrzeit","z",i?.z,'type="time"')+`<label>Bereich<select name="b">${Object.entries(BER).map(([k,t])=>`<option value="${k}" ${k===(i?.b??b)?"selected":""}>${t}</option>`).join("")}</select></label><label>Geführt starten<select name="p"><option value="">Nein</option>${S.plaene.map(p=>`<option value="${p.id}" ${p.id===i?.p?"selected":""}>${e(p.name)}</option>`).join("")}</select></label>`,
+ f=>{if(!f.n.trim())return false;i?Object.assign(i,f):S.items.push({id:neu(),...f})},i&&(()=>S.items=S.items.filter(x=>x!==i)))}
+function planForm(p,kb){const z=(u={n:"",m:""})=>`<div class="ueb"><input class="un" aria-label="Übung" placeholder="Übung" value="${e(u.n)}"><input class="um" aria-label="Menge" placeholder="3 x 10" value="${e(u.m)}"><button type="button" class="rot uw" aria-label="Übung entfernen">✕</button></div>`;
+ blatt(p?"Plan bearbeiten":"Neuer Plan",feld("Name","name",p?.name,"required")+(kb?feld("Gewicht in kg","kg",p?.kg,'inputmode="decimal"'):"")+`<label>Übungen, zum Beispiel 3 x 10 oder 30 s</label><div id="us">${(p?.ueb??[{}]).map(z).join("")}</div><button type="button" class="neben" id="um">Übung hinzufügen</button>`,
+ f=>{const ueb=[...document.querySelectorAll("#us .ueb")].map(d=>({n:d.querySelector(".un").value.trim(),m:d.querySelector(".um").value.trim()})).filter(u=>u.n);if(!ueb.length){alert("Trag mindestens eine Übung ein.");return false}p?Object.assign(p,f,{ueb}):S.plaene.push({id:neu(),kb,...f,ueb})},p&&(()=>{S.plaene=S.plaene.filter(x=>x!==p);S.items.forEach(i=>{if(i.p===p.id)i.p=""})}));
+ $("#um").onclick=()=>$("#us").insertAdjacentHTML("beforeend",z());$("#us").onclick=v=>v.target.closest(".uw")?.parentNode.remove()}
+// Geführter Ablauf: „30 s“ läuft von selbst weiter, „3 x 10“ wartet je Satz auf Fertig und macht dann Pause.
+function starten(p,item){const s=[];p.ueb.forEach(u=>{const sek=/^(\d+)\s*s/i.exec(u.m),x=/^(\d+)\s*[x×*]\s*(.+)/i.exec(u.m);if(sek)s.push({n:u.n,t:+sek[1]});else if(x)for(let i=1;i<=Math.min(+x[1],20);i++){s.push({n:u.n,g:x[2],h:`Satz ${i} von ${x[1]}`},{n:"Pause",t:60,pause:1})}else s.push({n:u.n,g:u.m||"Los"})});
+ while(s.at(-1)?.pause)s.pop();if(!s.length)return;sp={p,item,s,i:0,ab:Date.now(),halt:0};try{ton??=new(window.AudioContext||webkitAudioContext);ton.resume()}catch{}
+ navigator.wakeLock?.request("screen").then(w=>sp?sperre=w:w.release()).catch(()=>{});schritt()}
+function piep(){try{const o=ton.createOscillator(),g=ton.createGain();o.frequency.value=740;g.gain.setValueAtTime(.18,ton.currentTime);g.gain.exponentialRampToValueAtTime(.001,ton.currentTime+.35);o.connect(g).connect(ton.destination);o.start();o.stop(ton.currentTime+.36)}catch{}}
+const rest=()=>Math.max(0,Math.ceil((sp.halt||sp.ende-Date.now())/1000)),mmss=n=>n>59?Math.floor(n/60)+":"+String(n%60).padStart(2,0):n;
+function schritt(){clearInterval(uhr);const c=sp.s[sp.i];if(!c)return fertig();sp.halt=0;if(c.t)sp.ende=Date.now()+c.t*1000;const f=sp.s[sp.i+1];
+ $("#o").innerHTML=`<div class="spiel"><p>${e(sp.p.name)}</p><div class="balken"><i style="width:${sp.i/sp.s.length*100}%"></i></div><div class="m"><p>${e(c.h||"")}</p><h2>${e(c.n)}</h2><div class="gross" id="z">${c.t?mmss(c.t):e(c.g)}</div>${!c.t&&/^\d+$/.test(c.g)?"<p>Wiederholungen</p>":""}${!c.t&&sp.p.kg?`<p>${e(sp.p.kg)} kg</p>`:""}<p>${f?"Danach: "+e(f.n):"Letzte Übung"}</p></div>${c.t?'<button class="neben" data-a="halt">Anhalten</button>':""}<button class="haupt" data-a="weiter">${c.t?"Weiter":"Fertig"}</button><button class="neben" data-a="ende">Beenden</button></div>`;
+ if(c.t)uhr=setInterval(()=>{const r=rest();$("#z").textContent=mmss(r);if(!r&&!sp.halt){piep();sp.i++;schritt()}},200)}
+function schluss(){clearInterval(uhr);sperre?.release().catch(()=>{});sperre=null;sp=null;zu()}
+function fertig(){if(sp.item)T()[sp.item]=1;if(sp.p.kb)S.log.push({d:key(),n:sp.p.name,kg:sp.p.kg||"",min:Math.max(1,Math.round((Date.now()-sp.ab)/60000))});schluss();mach()}
+const A={tab:x=>{tab=x;malen();scrollTo(0,0)},hak:x=>{const t=T();t[x]?delete t[x]:t[x]=1;mach()},neu:x=>itemForm(null,x),item:x=>itemForm(S.items.find(i=>i.id===x)),
+ start:(x,y)=>{const p=S.plaene.find(p=>p.id===x);if(p)starten(p,y)},plan:x=>{const p=S.plaene.find(p=>p.id===x);planForm(p,p.kb)},planneu:x=>planForm(null,+x),
+ weiter:()=>{sp.i++;schritt()},ende:()=>{if(confirm("Training abbrechen?"))schluss()},halt:(x,y,b)=>{if(sp.halt){sp.ende=Date.now()+sp.halt;sp.halt=0;b.textContent="Anhalten"}else{sp.halt=Math.max(1,sp.ende-Date.now());b.textContent="Weiterlaufen"}},
+ essen:x=>{const k=key(+x);blatt(+x?"Morgen Mittag":"Heute Mittag",feld("Was gibt es?","t",S.essen[k]),f=>{f.t.trim()?S.essen[k]=f.t.trim():delete S.essen[k]})},
+ liste:()=>blatt("Liste einfügen",'<label>Eine Zeile je Eintrag: Bereich | Uhrzeit | Name | Menge<textarea name="t" placeholder="morgens | 08:00 | Vitamin D | 1 Kapsel"></textarea></label>',f=>{const B={morgens:"tabM",abends:"tabA",routine:"routine",abend:"abend"};const l=f.t.split("\n").filter(z=>z.trim()).map(z=>z.split("|").map(t=>t.trim()));if(!l.length||l.some(z=>!B[z[0]?.toLowerCase()]||!z[2])){alert("Eine Zeile passt nicht. Beispiel: morgens | 08:00 | Vitamin D | 1 Kapsel");return false}l.forEach(z=>S.items.push({id:neu(),b:B[z[0].toLowerCase()],z:/^\d\d:\d\d$/.test(z[1])?z[1]:"",n:z[2],i:z[3]||""}));tab="heute"}),
+ raus:()=>{const t=JSON.stringify(S);navigator.clipboard.writeText(t).then(()=>alert("Kopiert. Füg es zum Beispiel in deine Notizen ein."),()=>blatt("Sicherung",`<textarea>${e(t)}</textarea>`,()=>{}))},
+ rein:()=>blatt("Sicherung einspielen",'<label>Ersetzt alles, was jetzt drin ist<textarea name="t"></textarea></label>',f=>{try{const n=JSON.parse(f.t);if(![n.items,n.plaene,n.log].every(Array.isArray)||!n.tage||!n.essen)throw 0;S=n}catch{alert("Das ist keine gültige Sicherung.");return false}})};
+document.addEventListener("click",v=>{const b=v.target.closest("[data-a]");if(b)A[b.dataset.a](b.dataset.x,b.dataset.y,b)});
+let tagJetzt=key();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&key()!==tagJetzt){tagJetzt=key();if(!sp&&!$("#o").innerHTML)malen()}});
+navigator.storage?.persist?.();if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});malen();
+</script></body></html>
