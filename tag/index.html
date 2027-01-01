@@ -60,7 +60,7 @@ input,select,textarea{display:block;width:100%;margin-top:5px;background:var(--l
 .kk{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 6px}.kk b{font-size:17px}.kk button{width:48px;height:44px;font-size:22px;color:var(--akzent)}.kk button[disabled]{opacity:.25}
 .lv{padding:12px 16px}.lv div:first-child{display:flex;justify-content:space-between}.lv small{color:var(--leise)}.lv .balken{margin-top:8px}.zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 16px}.zwei button{min-height:50px;border-radius:15px;background:var(--linie);font-weight:650}.zwei .da{background:var(--akzent);color:var(--auf)}.drei{grid-template-columns:repeat(3,1fr)}.zit{padding:12px 18px;width:100%;text-align:left;display:block}.zit span{display:block;white-space:pre-wrap;overflow-wrap:anywhere}.zit small{color:var(--leise)}
 </style></head><body><div class="himmel" id="h"></div><main id="m"></main><nav id="n"></nav><div id="o"></div>
-<script src="coach.js?v=1"></script>
+<script src="coach.js?v=2"></script>
 <script>
 "use strict";
 // Alles liegt nur im Speicher dieses Geräts (localStorage). Die Seite schickt keine Einträge irgendwohin.
@@ -125,7 +125,7 @@ function kalender(){const h=datum(key()),a=new Date(h.getFullYear(),h.getMonth()
  const R=[[z("gn")+" grün, "+z("gb")+" gelb, "+z("rt")+" rot","Tage"],best>1&&[best+" Tage am Stück grün","Längste Serie"],tr.size&&[tr.size+"-mal","Training"],seiten&&["mindestens "+seiten,"Seiten gelesen"],mitKg.length>7&&[kgT(schnitt(kPlus(mitKg[0],6)))+" → "+kgT(schnitt(mitKg.at(-1))),"Gewicht, Wochenschnitt"],(g||s)&&[g+" gute, "+s+" schwere","So war es"]].filter(Boolean);
  return `<section><div class="karte"><div class="kk"><button data-a="mon" data-x="-1" aria-label="Monat davor">‹</button><b>${name}</b><button data-a="mon" data-x="1" aria-label="Nächster Monat" ${mon>=0?"disabled":""}>›</button></div><div class="km">${["Mo","Di","Mi","Do","Fr","Sa","So"].map(x=>`<small>${x}</small>`).join("")}${Array.from({length:vor},()=>"<i></i>").join("")}${tage.map((k,i)=>{const f=k<=key()?farbe(k):"";return `<button class="kt ${f} ${k===key()?"hj":""}" data-a="tagb" data-x="${k}" ${k>key()?"disabled":""} aria-label="${i+1}. ${name}${f?", "+W[f]:""}">${i+1}${S.tage[k]?.kg?`<small>${S.tage[k].kg.toLocaleString("de")}</small>`:""}</button>`}).join("")}</div></div></section>`
  +(R.length>1||z("gn")+z("gb")?sek("Rückblick",R.map(([a,b])=>`<div class="lv s"><div><span>${b}</span><b>${a}</b></div></div>`).join("")):"")}
-function gewicht(){const j=schnitt(key()),v=schnitt(kPlus(key(),-7)),z=S.coach.a.ziel==="ab"&&S.coach.a.zielkg;if(!j)return"";const d=v?j-v:0;
+function gewicht(){const j=schnitt(key()),v=schnitt(kPlus(key(),-7)),z=[].concat(S.coach.a.ziel).includes("ab")&&S.coach.a.zielkg;if(!j)return"";const d=v?j-v:0;
  return sek("Gewicht",`<div class="lv"><div><span>Schnitt diese Woche</span><b>${kgT(j)}</b></div>${v?`<small>${Math.abs(d)<.15?"Gleich wie letzte Woche":kgT(Math.abs(d))+(d<0?" weniger":" mehr")+" als letzte Woche"}</small>`:""}${z?`<br><small>${j<=z?"Ziel erreicht":"Noch "+kgT(j-z)+" bis zu deinem Ziel"}</small>`:""}</div>${v&&j<v*.985?'<p class="leer s">Das geht gerade sehr schnell runter. Iss lieber etwas mehr, sonst verlierst du Muskeln. Wenn das nicht gewollt ist, frag einen Arzt.</p>':""}`)}
 function anteil(k=key()){const t=S.tage[k];if(!t)return 0;if(k!==key())return t._p||0;const L=Object.keys(PH).flatMap(schritte);return t._p=L.length?L.filter(s=>s.an).length/L.length:0}
 const mach=()=>{T();anteil();sichern();malen()};
@@ -252,7 +252,7 @@ function schluss(){clearInterval(uhr);sperre?.release().catch(()=>{});sperre=nul
 function fertig(){if(sp.item&&sp.item!=="training")T()[sp.item]=1;if(sp.p.kb)S.log.push({d:key(),n:sp.p.name,kg:sp.p.kg||"",min:Math.max(1,Math.round((Date.now()-sp.ab)/60000))});schluss();mach()}
 const mehr={};const A={mehr:x=>{mehr[x]=1;malen()},auf:x=>{offen=offen===x?"":x;$("#gr").innerHTML=gruppen();bilder()},
  coach:()=>S.coach.durch?planZeigen():frage(S.coach.i||0),frueher:()=>{if(confirm("Noch nicht alle Videos sind angeschaut. Trotzdem mit den fertigen anfangen? Die anderen kannst du später dazunehmen."))A.coach()},
- fw:x=>{const f=frJetzt();S.coach.a[f.id]=f.w[+x][0];frage(S.coach.i+1)},fm:x=>{const a=S.coach.a,f=frJetzt(),l=a[f.id]||[],y=$(".frage .m").scrollTop;a[f.id]=l.includes(x)?l.filter(z=>z!==x):[...l,x];frage(S.coach.i);$(".frage .m").scrollTop=y},
+ fw:x=>{const f=frJetzt();S.coach.a[f.id]=f.w[+x][0];frage(S.coach.i+1)},fm:x=>{const a=S.coach.a,f=frJetzt(),l=[].concat(a[f.id]||[]),y=$(".frage .m").scrollTop;a[f.id]=l.includes(x)?l.filter(z=>z!==x):[...l,x];frage(S.coach.i);$(".frage .m").scrollTop=y},
  fleer:()=>{S.coach.a[frJetzt().id]=0;frage(S.coach.i+1)},fz:()=>frage(S.coach.i-1),fweg:()=>{zu();malen()},
  fok:()=>{const f=frJetzt(),a=S.coach.a;if(f.art==="mehr")a[f.id]??=[];else{const t=$("#fi").value.trim();if(f.art==="zahl"){const n=parseFloat(t.replace(",","."));if(!(n>=f.von&&n<=f.bis)){alert(`Bitte eine Zahl zwischen ${f.von} und ${f.bis}.`);return}a[f.id]=n}else if(f.art==="zeit"&&!t){alert("Wähl bitte eine Uhrzeit.");return}else a[f.id]=t}frage(S.coach.i+1)},
  pandere:x=>{const w=S.coach.wahl;w[x]=(w[x]||0)+1;sichern();planZeigen()},pfragen:()=>{S.coach.durch=0;frage(0)},

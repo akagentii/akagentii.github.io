@@ -2,14 +2,16 @@
 // Der Coach: Fragen und Rechenregeln, ohne Oberfläche. Er läuft ganz auf dem Handy und braucht kein KI-Modell.
 // So verlässt keine Antwort (Gewicht, Beschwerden) das Gerät, und der Plan ist sofort da.
 const Coach = (() => {
+  // Mehrere Ziele zugleich (Gründer 31.12.2026). Ältere Antworten sind noch ein einzelnes Wort statt einer Liste.
+  const ziele = (a) => [].concat(a.ziel || []);
   // Eine Frage je Bild. art: zahl | wahl | mehr | zeit | text. wenn: nur zeigen, falls zutreffend.
   const FRAGEN = [
     { id: "alter", t: "Wie alt bist du?", art: "zahl", von: 14, bis: 99, ein: "Jahre" },
     { id: "sex", t: "Womit soll ich rechnen?", u: "Nur für deinen Kalorienbedarf.", art: "wahl", w: [["m", "Mann"], ["w", "Frau"], ["x", "Mittelwert"]] },
     { id: "cm", t: "Wie groß bist du?", art: "zahl", von: 130, bis: 220, ein: "cm" },
     { id: "kg", t: "Wie viel wiegst du?", art: "zahl", von: 35, bis: 250, ein: "kg" },
-    { id: "ziel", t: "Was willst du erreichen?", art: "wahl", w: [["ab", "Abnehmen"], ["auf", "Muskeln aufbauen"], ["fit", "Fit und gesund bleiben"]] },
-    { id: "zielkg", t: "Welches Gewicht willst du erreichen?", art: "zahl", von: 35, bis: 250, ein: "kg", wenn: (a) => a.ziel === "ab" },
+    { id: "ziel", t: "Was willst du erreichen?", u: "Du kannst mehrere auswählen.", art: "mehr", w: [["ab", "Abnehmen"], ["auf", "Muskeln aufbauen"], ["fit", "Fit und gesund bleiben"]], nix: "Weiter" },
+    { id: "zielkg", t: "Welches Gewicht willst du erreichen?", art: "zahl", von: 35, bis: 250, ein: "kg", wenn: (a) => ziele(a).includes("ab") },
     { id: "gesund", t: "Trifft davon etwas auf dich zu?", u: "Dann lasse ich Riskantes weg.", art: "mehr", w: [["medikamente", "Ich nehme Medikamente"], ["herz", "Herz oder Blutdruck"], ["diabetes", "Diabetes"], ["nieren_leber", "Nieren oder Leber"], ["magen", "Empfindlicher Magen"], ["ruecken", "Rücken"], ["knie", "Knie"], ["schulter", "Schulter"]], nix: "Nichts davon" },
     { id: "allergie", t: "Was verträgst du nicht?", art: "mehr", w: [["laktose", "Milch, Laktose"], ["gluten", "Gluten"], ["nuesse", "Nüsse"], ["ei", "Ei"], ["fisch", "Fisch"], ["soja", "Soja"]], nix: "Ich vertrage alles" },
     { id: "ohne", t: "Was isst du nicht?", art: "mehr", w: [["schwein", "Schwein"], ["fleisch", "Fleisch"], ["fisch", "Fisch"], ["alkohol", "Alkohol im Essen"]], nix: "Ich esse alles" },
@@ -86,12 +88,15 @@ const Coach = (() => {
     const voll = ruhe * (1.4 + 0.04 * (a.tage?.length || 0));
     const bmi = (kg) => kg / (a.cm / 100) ** 2;
     const hinweise = [];
-    let ziel = a.ziel;
+    const auf = ziele(a).includes("auf");
+    let ziel = ziele(a).includes("ab") ? "ab" : auf ? "auf" : "fit";
     if (ziel === "ab" && (a.alter < 18 || bmi(a.kg) < 20 || bmi(a.zielkg || a.kg) < 18.5 || (a.zielkg || 0) >= a.kg)) {
-      ziel = "fit";
+      ziel = auf ? "auf" : "fit";
       hinweise.push(a.alter < 18 ? "Unter 18 rechne ich ohne Abnehmen. Sprich das am besten mit einem Arzt ab." : "Mit diesem Zielgewicht rechne ich nicht mit Abnehmen, es wäre zu niedrig oder du hast es schon.");
     }
-    let kcal = ziel === "ab" ? Math.max(voll - 400, voll * 0.8, a.sex === "m" ? 1700 : 1400) : ziel === "auf" ? voll + 200 : voll;
+    let kcal = ziel === "ab" ? Math.max(voll - (auf ? 250 : 400), voll * (auf ? 0.88 : 0.8), a.sex === "m" ? 1700 : 1400) : ziel === "auf" ? voll + 200 : voll;
+    // Abnehmen und Muskeln zugleich: kleineres Minus, sonst fehlt die Energie für den Aufbau.
+    if (ziel === "ab" && auf) hinweise.push("Abnehmen und Muskeln aufbauen zusammen: Ich plane nur ein kleines Minus und viel Eiweiß. Das Gewicht sinkt dadurch langsamer.");
     kcal = Math.round(kcal / 50) * 50;
     // Bei hohem Gewicht zählt für das Eiweiß ein mittleres Gewicht, sonst würde es unnötig viel.
     const basis = Math.min(a.kg, 27 * (a.cm / 100) ** 2);
