@@ -3,6 +3,7 @@
 // So verlässt keine Antwort (Gewicht, Beschwerden) das Gerät, und der Plan ist sofort da.
 const Coach = (() => {
   const W = typeof Waren !== "undefined" ? Waren : require("./waren.js");
+  const Tr = () => (typeof Training !== "undefined" ? Training : require("./training.js"));
   const N = typeof Naehr !== "undefined" ? Naehr : require("./naehr.js");
   // Mehrere Ziele zugleich (Gründer 31.12.2026). Ältere Antworten sind noch ein einzelnes Wort statt einer Liste.
   const ziele = (a) => [].concat(a.ziel || []);
@@ -238,62 +239,7 @@ const Coach = (() => {
     return (gramm ? String(Math.max(1, Math.round(n / (n > 20 ? 5 : 1)) * (n > 20 ? 5 : 1))) : zahl(Math.max(0.5, Math.round(n * 2) / 2))) + " " + m[2];
   }
 
-  // Grundübungen mit den Beschwerden, bei denen sie wegfallen. k: braucht eine Kettlebell.
-  const U = {
-    beine: [["Goblet Squat", 1, ["knie"]], ["Kniebeugen", 0, ["knie"]], ["Kreuzheben", 1, ["ruecken"]], ["Glute Bridge", 0, []], ["Ausfallschritt je Seite", 0, ["knie"]], ["Wadenheben", 0, []], ["Swings", 1, ["ruecken", "herz"]]],
-    oberkoerper: [["Schulterdrücken je Seite", 1, ["schulter", "herz"]], ["Liegestütze, wenn nötig auf Knien", 0, ["schulter"]], ["Curls mit beiden Händen", 1, []], ["Trizeps über Kopf", 1, ["schulter"]], ["Rudern je Seite", 1, ["ruecken"]], ["Schulterblätter zusammenziehen", 0, []], ["Superman", 0, ["ruecken"]]],
-    ruecken_bauch: [["Rudern je Seite", 1, ["ruecken"]], ["Dead Bug", 0, []], ["Bird Dog je Seite", 0, []], ["Russian Twist", 1, ["ruecken"]], ["Unterarmstütz", 0, ["schulter"], 1], ["Seitstütz je Seite", 0, ["schulter"], 1], ["Koffertragen je Seite", 1, ["ruecken"], 1]],
-  };
-  // Steht beim Mitmachen unter dem Namen. Er fängt neu an, „Dead Bug“ allein hilft ihm nicht.
-  const SO = {
-    "Goblet Squat": "Kettlebell vor der Brust halten, Po nach hinten, langsam in die Hocke und wieder hoch.",
-    "Kniebeugen": "Füße schulterbreit, Po nach hinten, langsam in die Hocke und wieder hoch.",
-    "Kreuzheben": "Kettlebell zwischen die Füße. Rücken gerade, Hüfte nach hinten schieben, greifen und aufstehen.",
-    "Glute Bridge": "Auf dem Rücken, Füße aufgestellt. Hüfte hochdrücken, oben kurz halten.",
-    "Ausfallschritt je Seite": "Großer Schritt nach vorn, hinteres Knie Richtung Boden, zurückdrücken.",
-    "Swings": "Kettlebell aus der Hüfte nach vorn schwingen, nicht aus den Armen. Rücken bleibt gerade.",
-    "Wadenheben": "Auf die Zehenspitzen hoch, kurz halten, langsam runter.",
-    "Schulterdrücken je Seite": "Kettlebell an der Schulter, nach oben drücken, langsam zurück. Bauch fest.",
-    "Liegestütze, wenn nötig auf Knien": "Körper gerade wie ein Brett, Brust Richtung Boden, wieder hoch.",
-    "Curls mit beiden Händen": "Kettlebell mit beiden Händen halten, Ellbogen bleiben am Körper, zur Brust heben.",
-    "Trizeps über Kopf": "Kettlebell mit beiden Händen über den Kopf, hinter den Kopf senken, wieder strecken.",
-    "Rudern je Seite": "Eine Hand auf einen Stuhl, Rücken gerade, Kettlebell zur Hüfte ziehen.",
-    "Schulterblätter zusammenziehen": "Arme seitlich anwinkeln, Schulterblätter hinten zusammendrücken, kurz halten.",
-    "Superman": "In Bauchlage Arme und Beine leicht anheben, kurz halten, ablegen.",
-    "Dead Bug": "Auf dem Rücken, Arme und Knie hoch. Rechter Arm und linkes Bein strecken, dann wechseln. Unterer Rücken bleibt am Boden.",
-    "Bird Dog je Seite": "Auf allen vieren rechten Arm und linkes Bein strecken, kurz halten, wechseln.",
-    "Russian Twist": "Im Sitzen leicht zurücklehnen, Kettlebell langsam von Seite zu Seite drehen.",
-    "Unterarmstütz": "Auf Unterarmen und Zehen, Körper gerade, Bauch fest. Weiter atmen.",
-    "Seitstütz je Seite": "Auf einem Unterarm seitlich stützen, Hüfte oben halten. Nach der Hälfte wechseln.",
-    "Koffertragen je Seite": "Kettlebell in eine Hand, aufrecht gehen. Nach der Hälfte wechseln.",
-  };
-  U.ganz = [U.beine[0], U.beine[1], U.ruecken_bauch[0], U.oberkoerper[1], U.beine[2], U.beine[3], U.ruecken_bauch[1], U.ruecken_bauch[4]];
-  const NAMEN = { beine: "Beine", oberkoerper: "Arme und Schultern", ruecken_bauch: "Rücken und Bauch", ganz: "Ganzer Körper" };
   const TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-
-  // Bewegungsmuster. Aus seinen Videos kommt nur dazu, was eine Kraftübung ist und das Muster noch nicht doppelt macht.
-  // Vorher standen drei Arten Kniebeugen und „Laufen 2 x 8“ hintereinander im selben Plan.
-  const MUSTER = [/squat|kniebeug/i, /kreuzheb|deadlift|swing|rumpfbeug/i, /bridge|brücke|hip thrust|beckenheb/i, /ausfallschr|lunge/i, /waden|calf/i, /liegest|push.?up/i, /schulterdr|shoulder press|overhead/i, /curl|bizeps/i, /trizeps|triceps|dips?\b/i, /rudern|\brow/i, /unterarmst|plank(?! jack)|brett/i, /seitst|side plank/i, /crunch|sit.?up/i, /beinheb|leg raise|scheren|scissor/i, /russian|twist/i, /superman|rückenstreck/i, /dead ?bug|käfer/i, /bird ?dog/i, /mountain climber|bergsteiger/i, /v.?ups?\b|klappmesser/i, /hollow/i];
-  const muster = (n) => MUSTER.findIndex((m) => m.test(n));
-  function training(karten, a, stufe) {
-    const tage = (a.tage || []).map(Number).sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7));
-    const art = tage.length <= 2 ? ["ganz"] : tage.length === 4 ? ["beine", "oberkoerper"] : ["beine", "oberkoerper", "ruecken_bauch"];
-    const stark = Math.min(6, a.form + stufe - 1), saetze = stark < 2 ? 2 : stark < 4 ? 3 : 4, wdh = [8, 8, 10, 12, 12, 15, 15][stark], halte = 20 + 10 * Math.min(4, stark);
-    const anzahl = Math.min(7, Math.max(2, Math.floor(a.min / (saetze * 1.8)))); // ein Satz mit Pause dauert knapp zwei Minuten
-    const ok = (x) => !x.some((y) => a.gesund?.includes(y));
-    const plaene = (tage.length ? art : []).map((k) => {
-      // Mit Kettlebell ist der Goblet Squat schon die Kniebeuge. Swings erst, wenn die Grundlagen sitzen.
-      const basis = U[k].filter(([n, kb, nicht]) => (!kb || a.kb) && ok(nicht) && !(n === "Kniebeugen" && a.kb) && !(n === "Swings" && stark < 2)).map(([n, , , sek]) => ({ n, d: SO[n], m: sek ? halte + " s" : `${saetze} x ${wdh}` }));
-      const eigene = karten
-        .filter((t) => t.stand === "fertig" && t.e?.thema === "training" && t.e.koerper === k && t.e.passt && (t.e.geraet === "ohne" || (t.e.geraet === "kettlebell" && a.kb)) && ok(t.e.meiden || []))
-        .flatMap((t) => t.e.uebungen || [])
-        .filter((u, i, l) => u.n.length < 31 && (k === "ganz" ? muster(u.n) >= 0 : k === "beine" ? muster(u.n) >= 0 && muster(u.n) < 5 : k === "oberkoerper" ? muster(u.n) > 4 && muster(u.n) < 10 : muster(u.n) > 9) && l.findIndex((y) => muster(y.n) === muster(u.n)) === i && !basis.slice(0, anzahl - 1).some((y) => muster(y.n) === muster(u.n)))
-        .slice(0, Math.min(2, Math.floor(anzahl / 3)))
-        .map((u) => ({ n: u.n, m: /^\d+\s*s/i.test(u.m) ? Math.min(halte, parseInt(u.m) || halte) + " s" : `${saetze} x ${wdh}` }));
-      return { id: "co-" + k, name: NAMEN[k], kb: 1, kg: a.kb || "", ueb: [...basis.slice(0, Math.max(1, anzahl - eigene.length)), ...eigene] };
-    });
-    return { plaene, woche: Object.fromEntries(tage.map((d, i) => [d, plaene[i % plaene.length].id])) };
-  }
 
   // Eingebaute Ruheübungen. d ist die Anleitung, sie steht beim Mitmachen unter dem Namen.
   const RUHE = [
@@ -317,32 +263,13 @@ const Coach = (() => {
   }
   const mediKarten = (karten, a) => karten.filter((t) => t.stand === "fertig" && t.e?.thema === "meditation" && t.e.passt && t.e.schritte?.length && t.e.minuten <= 15 && ["gut", "etwas"].includes(t.e.beleg) && !t.e.meiden?.some((y) => a.gesund?.includes(y)));
 
-  // Deutsch und mit Anleitung: „Pigeon“ allein sagt ihm beim Mitmachen nichts. Immer beide Seiten.
-  const DEHN = [
-    ["Kindhaltung", "Knie auf den Boden, Po auf die Fersen, Arme weit nach vorn."],
-    ["Katze und Kuh", "Auf allen vieren den Rücken langsam rund machen und wieder durchhängen lassen."],
-    ["Oberschenkel hinten, links", "Im Sitzen das linke Bein strecken und mit geradem Rücken nach vorn beugen."],
-    ["Oberschenkel hinten, rechts", "Jetzt das rechte Bein strecken und nach vorn beugen."],
-    ["Hüfte vorn, links", "Linkes Knie auf den Boden, rechter Fuß vorn, Hüfte sanft nach vorn schieben."],
-    ["Hüfte vorn, rechts", "Seite wechseln: rechtes Knie auf den Boden."],
-    ["Drehung im Liegen, links", "Auf dem Rücken beide Knie nach links ablegen, Schultern bleiben unten."],
-    ["Drehung im Liegen, rechts", "Jetzt beide Knie nach rechts."],
-    ["Brust an der Wand", "Unterarm an die Wand, Körper wegdrehen. Nach der Hälfte Seite wechseln."],
-    ["Nacken", "Ohr langsam zur Schulter. Nach der Hälfte Seite wechseln."],
-  ];
-  // Was davon in seinen Videos vorkommt, ersetzt Brust und Nacken.
-  const DEHN_VIDEO = [[/cobra|kobra/i, "Kobra", "In Bauchlage den Oberkörper mit den Armen sanft hochdrücken."], [/straddle|grätsch/i, "Grätsche", "Im Sitzen die Beine weit öffnen und nach vorn beugen."], [/pigeon|taube/i, "Taube", "Ein Bein angewinkelt vor dir ablegen, das andere nach hinten. Nach der Hälfte Seite wechseln."], [/deep squat|tiefe hocke/i, "Tiefe Hocke", "Fersen am Boden, Ellbogen drücken die Knie nach außen."]];
-
   function abends(karten, a, stufe) {
     const ok = (x) => !(x || []).some((y) => a.gesund?.includes(y));
-    const video = karten.filter((t) => t.stand === "fertig" && t.e?.thema === "dehnen" && t.e.passt && t.e.geraet === "ohne" && ok(t.e.meiden)).flatMap((t) => t.e.uebungen || []).map((u) => u.n);
-    const aus = DEHN_VIDEO.filter(([m]) => video.some((n) => m.test(n))).filter(([, n]) => ok(n === "Kobra" ? ["ruecken"] : ["knie"])).slice(0, 2).map(([, n, d]) => [n, d]);
-    const dehn = [...DEHN.slice(0, 8), ...aus, ...DEHN.slice(8)].slice(0, 10);
-    const plaene = [{ id: "co-dehn", name: "Dehnen, 5 Minuten", ueb: dehn.map(([n, d]) => ({ n, d, m: "30 s" })) }];
-    const items = [{ id: "co-dehn", b: "abend", n: "Dehnen", i: "5 Minuten", p: "co-dehn" }];
+    const plaene = [{ id: "co-dehn", dehn: 1, name: "Dehnen", ueb: [] }]; // was heute dran ist, rechnet training.js
+    const items = [{ id: "co-dehn", b: "abend", n: "Dehnen", i: "Drei Dehnungen, etwa 6 Minuten", p: "co-dehn" }];
     if (ok(["schulter"])) {
       const n = Math.max(3, Math.round(a.liege * 0.6));
-      plaene.push({ id: "co-liege", name: "Liegestütze", ueb: [{ n: a.liege ? "Liegestütze" : "Liegestütze an der Wand oder auf Knien", d: SO["Liegestütze, wenn nötig auf Knien"], m: "2 x " + n }] });
+      plaene.push({ id: "co-liege", name: "Liegestütze", ueb: [{ n: a.liege ? "Liegestütze" : "Liegestütze an der Wand oder auf Knien", d: "Körper gerade wie ein Brett, Brust Richtung Boden, wieder hoch.", m: "2 x " + n }] });
       items.push({ id: "co-liege", b: "abend", n: "Liegestütze", i: "2 mal " + n, p: "co-liege" });
     }
     if (a.haut) items.push({ id: "co-haut", b: "abend", n: "Hautpflege", i: "Gesicht waschen, eincremen" });
@@ -408,7 +335,7 @@ const Coach = (() => {
     }
     if (e.thema === "training" || e.thema === "dehnen") {
       if (!e.passt || e.meiden?.some((x) => a.gesund?.includes(x))) return merken("Das ist für dich gerade nicht sicher genug.");
-      return merken("Dein Training bleibt 30 Tage gleich, nur so wirst du besser. In der nächsten Stufe ist es dabei.");
+      return merken(e.thema === "dehnen" ? "Abends dehnst du schon. Diese Dehnung kommt im Extra-Fach mit dran." : "Dein Training bleibt gleich, bis die Übungen sitzen. Nur so wirst du besser.");
     }
     if (e.thema === "meditation") return mediKarten([t], a).length ? (a.ruhe ? { was: "rein", platz: "ruhe", grund: "Kommt abends beim Meditieren mit dazu." } : merken("Du meditierst gerade nicht.")) : merken("Dafür fehlt der Beleg oder die Zeit.");
     if (e.thema !== "gesundheit") return merken("Das hat nichts mit deinem Tag zu tun.");
@@ -493,7 +420,7 @@ const Coach = (() => {
     }
     for (const [p, x] of Object.entries(essen)) essen[p] = x.selbst ? { ...x, ...Object.fromEntries(["kcal", "eiweiss", "cent"].map((k) => [k, Math.round(x.e[k])])), zut: x.e.brauchst } : portion(x, p, a);
     const summe = (k) => Object.values(essen).reduce((n, x) => n + x[k], 0);
-    const t = training(karten, a, stufe), ab = abends(karten, a, stufe);
+    const t = { plaene: Tr().plaene(a), woche: Tr().woche(a.tage) }, ab = abends(karten, a, stufe);
     const naehr = W.rechnen(Object.values(essen).flatMap((x) => x.zut));
     const geld = a.geld || 70, euro = Math.round((summe("cent") * 7) / 100), hinweise = [...b.hinweise];
     if (euro > geld * 1.05) { const teuer = Object.values(essen).sort((x, y) => y.cent - x.cent)[0]; hinweise.push(`Das Essen kostet etwa ${euro} € pro Woche, dein Ziel sind ${geld} €. Am teuersten ist ${teuer.e.titel} mit etwa ${Math.round((teuer.cent * 7) / 100)} €. Tippe dort auf „Andere“, wenn es günstiger werden soll.`); };
@@ -522,6 +449,6 @@ const Coach = (() => {
     return { vergangen, gut, ja: vergangen >= 30 && gut >= 24 };
   }
 
-  return { FRAGEN, TAGE, plan, bedarf, menge, enthaelt, bereit, lohnt, einsetzen, mahlzeiten, genau, liegePlus, lesbar, umlaut, offen: (a) => FRAGEN.filter((f) => !f.wenn || f.wenn(a)) };
+  return { trickNein, schonDrin, FRAGEN, TAGE, plan, bedarf, menge, enthaelt, bereit, lohnt, einsetzen, mahlzeiten, genau, liegePlus, lesbar, umlaut, offen: (a) => FRAGEN.filter((f) => !f.wenn || f.wenn(a)) };
 })();
 if (typeof module !== "undefined") module.exports = Coach;
