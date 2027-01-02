@@ -133,8 +133,10 @@ const Coach = (() => {
   /** Tagesbedarf. Vorsichtig: nie mehr als 400 kcal unter Bedarf, nie unter die Untergrenze, unter 18 gar kein Defizit. */
   function bedarf(a) {
     const g = { m: 5, w: -161, x: -78 }[a.sex] ?? -78;
+    // Je Trainingstag 0,015 vom Ruhebedarf: rund 190 kcal für 30 bis 35 Minuten Kettlebell, auf die Woche verteilt.
+    // Vorher 0,04 (rund 500 kcal je Training), das war zu großzügig (Gründer 02.01.2027, 19:58).
     const ruhe = 10 * a.kg + 6.25 * a.cm - 5 * a.alter + g;
-    const voll = ruhe * ((a.alltag || 1.4) + 0.04 * (a.tage?.length || 0));
+    const voll = ruhe * ((a.alltag || 1.4) + 0.015 * (a.tage?.length || 0));
     const bmi = (kg) => kg / (a.cm / 100) ** 2;
     const hinweise = [];
     const auf = ziele(a).includes("auf");
