@@ -3,6 +3,7 @@
 // So verlässt keine Antwort (Gewicht, Beschwerden) das Gerät, und der Plan ist sofort da.
 const Coach = (() => {
   const W = typeof Waren !== "undefined" ? Waren : require("./waren.js");
+  const N = typeof Naehr !== "undefined" ? Naehr : require("./naehr.js");
   // Mehrere Ziele zugleich (Gründer 31.12.2026). Ältere Antworten sind noch ein einzelnes Wort statt einer Liste.
   const ziele = (a) => [].concat(a.ziel || []);
   // Eine Frage je Bild. art: zahl | wahl | mehr | zeit | text. wenn: nur zeigen, falls zutreffend.
@@ -141,9 +142,13 @@ const Coach = (() => {
       ziel = auf ? "auf" : "fit";
       hinweise.push(a.alter < 18 ? "Unter 18 rechne ich ohne Abnehmen. Sprich das am besten mit einem Arzt ab." : "Mit diesem Zielgewicht rechne ich nicht mit Abnehmen, es wäre zu niedrig oder du hast es schon.");
     }
-    let kcal = ziel === "ab" ? Math.max(voll - (auf ? 250 : 400), voll * (auf ? 0.88 : 0.8), a.sex === "m" ? 1700 : 1400) : ziel === "auf" ? voll + 200 : voll;
+    // Muskeln aufbauen und dabei Fett verlieren (Gründer 02.01.2027): Mit Reserven am Körper geht das mit einem kleinen Minus und viel Eiweiß.
+    // Wer schlank oder unter 18 ist, bekommt weiter etwas mehr als den Bedarf.
+    const beides = ziel === "auf" && a.alter >= 18 && bmi(a.kg) >= 24;
+    let kcal = beides ? Math.max(voll - 250, voll * 0.9) : ziel === "ab" ? Math.max(voll - (auf ? 250 : 400), voll * (auf ? 0.88 : 0.8), a.sex === "m" ? 1700 : 1400) : ziel === "auf" ? voll + 200 : voll;
     // Abnehmen und Muskeln zugleich: kleineres Minus, sonst fehlt die Energie für den Aufbau.
     if (ziel === "ab" && auf) hinweise.push("Abnehmen und Muskeln aufbauen zusammen: Ich plane nur ein kleines Minus und viel Eiweiß. Das Gewicht sinkt dadurch langsamer.");
+    if (beides) hinweise.push("Muskeln aufbauen und Fett verlieren: Ich plane ein kleines Minus von höchstens 10 Prozent und viel Eiweiß.");
     kcal = Math.round(kcal / 50) * 50;
     // Bei hohem Gewicht zählt für das Eiweiß ein mittleres Gewicht, sonst würde es unnötig viel.
     const basis = Math.min(a.kg, 27 * (a.cm / 100) ** 2);
@@ -157,13 +162,15 @@ const Coach = (() => {
     const wasser = vorsicht ? 1.5 : Math.min(3, Math.max(1.5, Math.round(a.kg * 0.03 * 4) / 4));
     if (vorsicht) hinweise.push("Wie viel du trinken sollst, sagt dir bei Herz oder Nieren am besten dein Arzt.");
     // 30 g Ballaststoffe und fünf Portionen (550 g) Gemüse und Obst: Empfehlung der Deutschen Gesellschaft für Ernährung.
-    return { kcal, eiweiss, ziel, wasser, ballast: 30, gruen: 550, hinweise };
+    // Fett: 0,9 g je Kilo, das deckt den Bedarf sicher. Der Rest sind Kohlenhydrate, sie geben Kraft fürs Training.
+    const fett = Math.round((basis * 0.9) / 5) * 5, kh = Math.max(0, Math.round((kcal - eiweiss * 4 - fett * 9) / 4 / 5) * 5);
+    return { kcal, eiweiss, kh, fett, beides: beides || (ziel === "ab" && auf), ziel, wasser, ballast: 30, gruen: 550, hinweise };
   }
 
-  const TEIL = { frueh: 0.24, mittag: 0.3, abend: 0.27, snack: 0.08, shake: 0.11 };
-  // Der Shake trägt mehr Eiweiß als Kalorien, der Snack weniger. Zusammen ergibt es wieder eins.
-  const TEILE = { frueh: 0.22, mittag: 0.3, abend: 0.26, snack: 0.05, shake: 0.17 };
-  const PASST = { frueh: ["fruehstueck"], mittag: ["hauptgericht"], abend: ["hauptgericht"], snack: ["snack"], shake: ["shake"] };
+  // Keine Shakes (Gründer 02.01.2027). Ihr Eiweiß kommt jetzt aus den drei Mahlzeiten.
+  const TEIL = { frueh: 0.25, mittag: 0.33, abend: 0.32, snack: 0.1 };
+  const TEILE = { frueh: 0.26, mittag: 0.35, abend: 0.33, snack: 0.06 };
+  const PASST = { frueh: ["fruehstueck"], mittag: ["hauptgericht"], abend: ["hauptgericht"], snack: ["snack"] };
   const sauber = (e) => e && e.kcal > 60 && e.eiweiss * 4 <= e.kcal * 1.15 && e.brauchst?.length > 0 && e.schritte?.length > 0;
   // Was ein Essen nicht mehr „natürlich“ macht. Gezählt wird je Zutat; Gewürze, Käse oder Joghurt gehören nicht dazu.
   const FERTIG = /zucker|sirup|schoko|nutella|keks|cookie|cornflakes|ketchup|mayo|sriracha|chilisauce|sauce|soße|toast|brötchen|buns?\b|tortilla|wrap|croissant|blätterteig|(^|\s|weizen|dinkel)mehl|backpulver|stärke|chips|ramen|instant|würst|wurst|salami|bacon|speck|hot dog|marshmallow|pudding|sprite|cola|limo|kondensmilch|süßstoff|frittier|knoblauchsalz|ölspray|kochspray|crispies|aroma|brühepulver|scheibenkäse|schmelzkäse|teig|flour|pepperoni|hot pocket/i;
@@ -182,20 +189,26 @@ const Coach = (() => {
   /** Alle erlaubten Mahlzeiten für einen Platz am Tag, die beste zuerst. */
   function mahlzeiten(platz, karten, a, b, kcal = b.kcal * TEIL[platz], ew = b.eiweiss * TEILE[platz]) {
     const geld = ((a.geld || 70) * 100 * TEIL[platz]) / 7;
-    const alle = [...karten.filter((t) => t.stand === "fertig" && t.e?.thema === "essen"), ...EIGEN.filter((q) => PASST[platz].includes(q.mahlzeit)).map((q) => bauen(q, kcal, ew))];
+    const alle = [...karten.filter((t) => t.stand === "fertig" && t.e?.thema === "essen").map((t) => ({ ...t, e: N.karte(t.e) })), ...EIGEN.filter((q) => PASST[platz].includes(q.mahlzeit)).map((q) => bauen(q, kcal, ew))];
     const gekocht = platz === "mittag" || platz === "abend";
+    // Mittag und Abend werden sonntags gekocht und danach nur noch warm gemacht. Was das nicht mitmacht, hat hier keinen Platz.
+    const haelt = (e) => !a.vor || !gekocht || e.kuehl >= 2 || (e.frost && a.frost);
     return alle
       .filter((t) => PASST[platz].includes(t.e.mahlzeit) && sauber(t.e) && !verboten(t.e, a) && t.e.beleg !== "widerlegt" && !t.e.meiden?.some((x) => a.gesund?.includes(x)))
       .map((t) => {
         const eigen = t.id.startsWith("eigen-");
         // Portion so groß, dass die Kalorien stimmen, aber höchstens das Anderthalbfache.
-        const f = eigen ? 1 : Math.round(Math.min(1.5, Math.max(0.5, kcal / t.e.kcal)) * 4) / 4;
+        // Eiweiß weit über dem Ziel macht das Essen nur teuer: Dann lieber weniger davon und mehr Beilage am Rest des Tages.
+        const f = eigen ? 1 : Math.round(Math.min(1.5, Math.max(0.5, Math.min(kcal / t.e.kcal, Math.max(1, (1.3 * ew) / (t.e.eiweiss || 1))))) * 4) / 4;
         const zeit = a.vor && gekocht ? a.koch * 1.5 : a.koch;
         const punkte =
           Math.min(1.15, (t.e.eiweiss * f) / ew) * 5 -
           Math.abs(t.e.kcal * f - kcal) / kcal * 3 -
           Math.max(0, (t.e.cent * f) / geld - 1) * 4 -
           Math.max(0, t.e.minuten / zeit - 1) * 3 -
+          (haelt(t.e) ? 0 : 6) -
+          // Frühstück entsteht am Abend vorher.
+          (platz === "frueh" && !(t.e.kuehl >= 1) ? 4 : 0) -
           (a.vor && gekocht && t.e.kuehl < 2 && !t.e.frost ? 2 : 0) -
           // Wer einmal für die Woche kocht und einfriert, braucht Essen, das das mitmacht.
           (a.vor === 1 && a.frost && gekocht && !t.e.frost ? 1.5 : 0) -
@@ -204,6 +217,8 @@ const Coach = (() => {
           // Ein Snack soll nebenbei gehen und nicht fünf Sonderzutaten brauchen.
           (platz === "snack" ? Math.max(0, t.e.minuten - 10) * 0.08 + (t.e.brauchst || []).filter((z) => !W.lesen(z).ware).length * 0.6 : 0) -
           Math.max(0, (t.e.eiweiss * f) / ew - 1.5) * 2 -
+          // Mittag und Abend: proteinreich und mit Gemüse (Gründer 02.01.2027). Ein Pizzateig allein ist keine Mahlzeit.
+          (gekocht && !eigen ? (t.e.eiweiss * 4 < t.e.kcal * 0.18 ? 5 : 0) + (W.rechnen(t.e.brauchst).gruen / (t.e.portionen || 1) < 60 ? 2 : 0) : 0) -
           unnatur(t.e) * (a.art === "natur" ? 1.5 : a.art === "mix" ? 0.5 : 0.2) +
           (eigen ? 0 : a.art === "mix" ? 1.3 : 1) - // seine Videos gehen vor
           // Morgens soll es entspannt bleiben (Gründer 29.12.2026): lange Pfannengerichte nur, wenn er sie selbst wählt.
@@ -405,11 +420,14 @@ const Coach = (() => {
     return RANG[schwach.e.beleg] > RANG[e.beleg] ? { was: "tausch", gegen: schwach.id, grund: `Besser belegt als „${schwach.e.titel}“.` } : merken("Dein Tag ist schon voll genug. Erst die anderen durchhalten.");
   }
 
+  // Reis nur 2 Tage im Kühlschrank: Darin überleben Keime das Kochen. Die Stellen sind sich bei 1 oder 2 Tagen nicht einig (Verbraucherzentrale, Apotheken Umschau).
+  const kalt = (e) => Math.min(/reis/i.test((e.brauchst || []).join(" ")) ? 2 : 3, e.kuehl || 0);
   /** Vorkochen und lagern in Worten. Gekochtes höchstens 3 Tage im Kühlschrank, auch wenn die Karte mehr sagt. */
   function lagern(e, a) {
-    const tage = Math.min(3, e.kuehl || 0);
+    const tage = kalt(e);
+    if (e.mahlzeit === "fruehstueck" && e.kuehl >= 1) return "Am Abend vorher machen und über Nacht in den Kühlschrank stellen.";
     if (!a.vor || (!tage && !e.frost)) return "Jeden Tag frisch machen.";
-    if (a.vor === 1 && e.frost && a.frost) return `Sonntag 7 Portionen kochen: 1 isst du gleich, ${Math.max(2, tage)} in den Kühlschrank, ${6 - Math.max(2, tage)} ins Gefrierfach. Am Abend vorher eine zum Auftauen in den Kühlschrank. Nach dem Kochen schnell abkühlen lassen und spätestens nach 2 Stunden kalt stellen.`;
+    if (a.vor === 1 && e.frost && a.frost) return `Sonntag 7 Portionen kochen: 1 isst du gleich, 2 kommen in den Kühlschrank (Montag und Dienstag), 4 ins Gefrierfach. Am Abend vorher eine zum Auftauen in den Kühlschrank stellen, das steht dann in deinem Tag. Nach dem Kochen flach abkühlen lassen und spätestens nach 2 Stunden kalt stellen. Beim Aufwärmen muss es überall dampfend heiß werden, auch Reis.`;
     if (tage < 2) return "Jeden Tag frisch machen.";
     return a.vor === 2 || !e.frost
       ? `Für ${tage} Tage vorkochen, luftdicht in den Kühlschrank. Danach neu kochen.`
@@ -431,7 +449,7 @@ const Coach = (() => {
   }
 
   /** Wie viele Portionen auf einmal gekocht werden. 0 heißt: jeden Tag frisch. */
-  const vorrat = (e, a) => (!a.vor ? 0 : a.vor === 1 && e.frost && a.frost ? 7 : Math.min(3, e.kuehl || 0) >= 2 ? Math.min(3, e.kuehl) : 0);
+  const vorrat = (e, a) => (!a.vor ? 0 : a.vor === 1 && e.frost && a.frost ? 7 : kalt(e) >= 2 ? kalt(e) : 0);
   /** Aus Rezept und Faktor wird das, was er wirklich isst: Mengen, Nährwerte, Lagerung. */
   function portion(x, p, a) {
     const k = p === "mittag" || p === "abend" ? a : { ...a, vor: 0 };
@@ -440,12 +458,18 @@ const Coach = (() => {
   /** Ein einzelnes Video für einen Platz, schon auf ihn umgerechnet. */
   const einsetzen = (t, p, a) => { const x = mahlzeiten(p, [t], a, bedarf(a)).find((y) => y.id === t.id); return x && portion(x, p, a); };
 
-  const PLAETZE = ["frueh", "mittag", "abend", "snack", "shake"];
+  const PLAETZE = ["frueh", "mittag", "abend", "snack"];
   /** Der ganze Plan. `wahl`: {platz: wievielte Mahlzeit}, damit „Andere“ einfach weiterblättert. */
-  function plan(a, karten, supps = [], stufe = 1, wahl = {}) {
-    const b = bedarf(a), essen = {}, vergeben = new Set();
+  /** `fest`: {platz: {id, titel, zut: [Zeilen], minuten, schritte, lager, por}}, was er selbst gewählt hat. Das bleibt, der Rest des Tages rechnet drumherum. */
+  function plan(a, karten, supps = [], stufe = 1, wahl = {}, fest0 = {}) {
+    const b = bedarf(a), essen = {}, vergeben = new Set(Object.values(fest0).map((m) => m.id).filter(Boolean));
+    const voll = { kcal: 0, ew: 0, t: 0, te: 0 };
+    for (const p of PLAETZE) if (fest0[p]) { const m = fest0[p]; voll.kcal += m.kcal; voll.ew += m.eiweiss; voll.t += TEIL[p]; voll.te += TEILE[p]; }
     for (const p of PLAETZE) {
-      let l = mahlzeiten(p, karten, a, b).filter((x) => !vergeben.has(x.id));
+      if (fest0[p]) { const m = fest0[p]; essen[p] = { id: m.id || "selbst-" + p, selbst: 1, f: 1, von: 1, nr: 0, lager: m.lager, por: m.por, e: { titel: m.titel, thema: "essen", brauchst: m.zut, portionen: 1, kcal: m.kcal, eiweiss: m.eiweiss, cent: W.rechnen(m.zut).cent, minuten: m.minuten || 0, schritte: m.schritte || [] } }; continue; }
+      // Ein sehr großes oder kleines Frühstück darf den Rest nicht ins Unsinnige ziehen, darum die Grenzen.
+      const teil = (soll, da, t, T) => Math.min(1.4, Math.max(0.6, (soll - da) / soll / (1 - t || 1))) * soll * T;
+      let l = mahlzeiten(p, karten, a, b, teil(b.kcal, voll.kcal, voll.t, TEIL[p]), teil(b.eiweiss, voll.ew, voll.te, TEILE[p])).filter((x) => !vergeben.has(x.id));
       if (!l.length) continue;
       // Zweimal am Tag Bohnen oder Linsen ist für einen ungeübten Bauch zu viel.
       const huelse = (x) => /linsen|kidney|kichererbsen|(?<!grüne )bohnen/i.test(x.e.brauchst.join(" "));
@@ -467,14 +491,14 @@ const Coach = (() => {
         essen[p] = { ...essen[p], e: bauen(q, alt.kcal + (fk * TEIL[p]) / tk, alt.eiweiss + (fe * TEILE[p]) / te).e };
       }
     }
-    for (const [p, x] of Object.entries(essen)) essen[p] = portion(x, p, a);
+    for (const [p, x] of Object.entries(essen)) essen[p] = x.selbst ? { ...x, ...Object.fromEntries(["kcal", "eiweiss", "cent"].map((k) => [k, Math.round(x.e[k])])), zut: x.e.brauchst } : portion(x, p, a);
     const summe = (k) => Object.values(essen).reduce((n, x) => n + x[k], 0);
     const t = training(karten, a, stufe), ab = abends(karten, a, stufe);
     const naehr = W.rechnen(Object.values(essen).flatMap((x) => x.zut));
     const geld = a.geld || 70, euro = Math.round((summe("cent") * 7) / 100), hinweise = [...b.hinweise];
-    if (euro > geld * 1.05) hinweise.push(`Das Essen kostet etwas mehr als dein Ziel von ${geld} €. Tippe bei einer Mahlzeit auf „Andere“.`);
+    if (euro > geld * 1.05) { const teuer = Object.values(essen).sort((x, y) => y.cent - x.cent)[0]; hinweise.push(`Das Essen kostet etwa ${euro} € pro Woche, dein Ziel sind ${geld} €. Am teuersten ist ${teuer.e.titel} mit etwa ${Math.round((teuer.cent * 7) / 100)} €. Tippe dort auf „Andere“, wenn es günstiger werden soll.`); };
     if (summe("eiweiss") < b.eiweiss * 0.85) hinweise.push("Beim Eiweiß fehlt noch etwas. Tippe bei einer Mahlzeit auf „Andere“ oder iss eine größere Portion.");
-    if (summe("kcal") < b.kcal * 0.85) hinweise.push(`Dir fehlen am Tag noch etwa ${Math.round((b.kcal - summe("kcal")) / 50) * 50} kcal. Iss größere Portionen oder einen Snack dazu.`);
+    if (summe("kcal") < b.kcal * 0.9) hinweise.push(`Dir fehlen am Tag noch etwa ${Math.round((b.kcal - summe("kcal")) / 50) * 50} kcal. Iss größere Portionen oder einen Snack dazu.`);
     if (!essen.frueh || !essen.mittag || !essen.abend) hinweise.push("Für eine Mahlzeit passt gerade nichts zu deinen Antworten. Trag sie selbst unter Essen ein.");
     if (naehr.bal < b.ballast * 0.8) hinweise.push("Ballaststoffe sind noch knapp. Iss Vollkorn, Bohnen oder mehr Gemüse dazu.");
     if (naehr.gruen < b.gruen * 0.8) hinweise.push("Iss noch etwas Gemüse oder Obst dazu, am einfachsten einen Apfel oder Möhren.");
